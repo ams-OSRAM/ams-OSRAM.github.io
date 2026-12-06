@@ -73,6 +73,13 @@ header h1 .brand-logo {
   vertical-align: middle;
 }
 
+/* Text fallback when the logo image cannot be loaded. */
+header h1 .brand-text {
+  margin-right: 8px;
+  color: var(--accent);
+  font-weight: 800;
+}
+
 header h1 .board-link {
   color: inherit;
   text-decoration: none;
@@ -122,12 +129,43 @@ main {
 
 .banner a { color: #c2410c; }
 
-@media (max-width: 900px) {
-  main { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+
+/*
+ * Single page scrolling:
+ *
+ * Both columns start at the top and initially scroll together
+ * with the document. When the bottom of the left column reaches
+ * 24px above the bottom of the viewport, it remains there while
+ * the longer right column continues scrolling. A left column
+ * that fits below the sticky header stays 24px below the header.
+ *
+ * --panel-column-height and --header-height are kept up to date by app.js.
+ *
+ * There is deliberately no overflow-y or max-height here,
+ * therefore the left column does not get its own scrollbar.
+ */
+.panel-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: min(calc(var(--header-height, 0px) + 24px), calc(100vh - var(--panel-column-height, 0px) - 24px));
+  align-self: start;
 }
 
-.panel-column { display: flex; flex-direction: column; gap: 16px; }
-.view { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  /* Return to ordinary document flow on narrow screens. */
+  .panel-column { position: static; }
+}
+
 
 .panel {
   background: var(--panel);
@@ -309,8 +347,8 @@ code {
 
 .info-line {
   margin: 8px 0 0;
-  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
-  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
   color: #64748b;
 }
 
@@ -367,19 +405,32 @@ code {
 }
 
 .section-toggle {
-  min-width: 76px;
-  padding: 8px 10px;
-  border-radius: 9px;
-  font-size: 14px;
-  letter-spacing: 0;
-  text-transform: none;
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #1f2937;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: #6b7280;
 }
 
 .section-toggle:hover:not(:disabled) {
-  border-color: var(--accent);
+  background: rgba(253, 80, 0, 0.08);
+  color: var(--accent);
+  transform: none;
+  box-shadow: none;
+}
+
+.section-toggle .chevron {
+  transition: transform 0.2s ease;
+}
+
+.section-toggle[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
 }
 
 .view-controls {
@@ -399,6 +450,8 @@ code {
   color: var(--muted);
   font-size: 13px;
 }
+
+.view-controls label.is-disabled { opacity: 0.45; cursor: not-allowed; }
 
 .point-cloud-filter {
   display: grid;
@@ -432,8 +485,8 @@ code {
 .point-cloud-filter span {
   min-width: 74px;
   text-align: right;
-  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
-  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
   color: #64748b;
 }
 
@@ -441,7 +494,7 @@ canvas {
   display: block;
   width: 100%;
   height: auto;
-  background: #454b52;
+  background: #000000;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
 }
@@ -506,8 +559,8 @@ window.addEventListener('load', function () {
 </head>
 <body>
 <header>
-  <h1><img class="brand-logo" src="../ams_osram_logo.png" alt="ams OSRAM"> | <a class="board-link" href="https://ams-osram.com/products/boards-kits-accessories/kits/ams-tmf8829-evm-eb-shield-evaluation-kit" target="_blank" rel="noopener noreferrer">TMF8829 Shield Board</a> Web App Viewer</h1>
-  <span>V1.6</span>
+  <h1><img class="brand-logo" src="../ams_osram_logo.png" alt="ams OSRAM" onerror="this.replaceWith(Object.assign(document.createElement('strong'), { className: 'brand-text', textContent: 'ams OSRAM' }))"> | <a class="board-link" href="https://ams-osram.com/products/boards-kits-accessories/kits/ams-tmf8829-evm-eb-shield-evaluation-kit" target="_blank" rel="noopener noreferrer">TMF8829 Shield Board</a> Web App Viewer</h1>
+  <span>V1.7</span>
   <span id="status">Disconnected</span>
 </header>
 
@@ -547,7 +600,7 @@ window.addEventListener('load', function () {
     <section class="panel panel-collapsible" id="panelSetup">
       <div class="view-header">
         <h2>1 &middot; Shield board &amp; firmware</h2>
-        <button id="toggleSetup" class="section-toggle" type="button" aria-controls="setupBody" aria-expanded="true">Hide</button>
+        <button id="toggleSetup" class="section-toggle" type="button" aria-controls="setupBody" aria-expanded="true" aria-label="Hide section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
       <div id="setupBody" class="panel-body">
         <div class="row">
@@ -668,7 +721,7 @@ window.addEventListener('load', function () {
         <h2>3D point cloud</h2>
         <div class="view-header-actions">
           <p id="pointCloudInfo" class="info-line">Drag or one finger to rotate, wheel or pinch to zoom</p>
-          <button id="togglePointCloud" class="section-toggle" type="button" aria-controls="pointCloudBody" aria-expanded="true">Hide</button>
+          <button id="togglePointCloud" class="section-toggle" type="button" aria-controls="pointCloudBody" aria-expanded="true" aria-label="Hide section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
       </div>
       <div id="pointCloudBody" class="panel-body">
@@ -687,7 +740,7 @@ window.addEventListener('load', function () {
         <h2>Hand &amp; pinch detection</h2>
         <div class="view-header-actions">
           <p id="handInfo" class="info-line"></p>
-          <button id="toggleHand" class="section-toggle" type="button" aria-controls="handBody" aria-expanded="false">Show</button>
+          <button id="toggleHand" class="section-toggle" type="button" aria-controls="handBody" aria-expanded="false" aria-label="Show section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
       </div>
       <div id="handBody" class="panel-body" hidden>
@@ -708,7 +761,7 @@ window.addEventListener('load', function () {
     <div class="panel panel-collapsible" id="panelPixelMap">
       <div class="view-header">
         <h2>Pixel map</h2>
-        <button id="togglePixelMap" class="section-toggle" type="button" aria-controls="pixelMapBody" aria-expanded="false">Show</button>
+        <button id="togglePixelMap" class="section-toggle" type="button" aria-controls="pixelMapBody" aria-expanded="false" aria-label="Show section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
       <div id="pixelMapBody" class="panel-body" hidden>
         <div class="view-controls">
@@ -719,6 +772,10 @@ window.addEventListener('load', function () {
             <option value="noise">Noise</option>
             <option value="xtalk">Crosstalk</option>
           </select>
+          <select id="mapPeak" title="Peak shown in the pixel map" hidden>
+            <option value="0">1st peak</option>
+          </select>
+          <label id="showValuesLabel"><input id="showValues" type="checkbox" checked> <span id="showValuesText">Show Distance</span></label>
           <label><input id="autoScale" type="checkbox" checked> Auto scale</label>
           <input id="scaleMin" type="number" value="0" title="Scale minimum">
           <input id="scaleMax" type="number" value="2000" title="Scale maximum">
@@ -733,7 +790,7 @@ window.addEventListener('load', function () {
     <div class="panel panel-collapsible" id="panelHistogram">
       <div class="view-header">
         <h2 id="refHistogramTitle">Histograms</h2>
-        <button id="toggleHistogram" class="section-toggle" type="button" aria-controls="histogramBody" aria-expanded="false">Show</button>
+        <button id="toggleHistogram" class="section-toggle" type="button" aria-controls="histogramBody" aria-expanded="false" aria-label="Show section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
       <div id="histogramBody" class="panel-body" hidden>
         <p id="histogramDisabledNotice" class="info-line notice-warning" hidden>
@@ -754,7 +811,7 @@ window.addEventListener('load', function () {
         <h2>Log</h2>
         <div class="view-header-actions">
           <button id="clearLog">Clear</button>
-          <button id="toggleLog" class="section-toggle" type="button" aria-controls="logBody" aria-expanded="true">Hide</button>
+          <button id="toggleLog" class="section-toggle" type="button" aria-controls="logBody" aria-expanded="true" aria-label="Hide section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
       </div>
       <div id="logBody" class="panel-body">
@@ -2794,8 +2851,9 @@ function colorMap(t) {
 /**
  * Draws a rows x columns value matrix as a heat map.
  * `values[y][x]` may contain null for invalid pixels.
+ * `labels` optionally holds a matching matrix of numbers printed into the cells.
  */
-function drawHeatMap(canvas, values, { min, max, highlight = null }) {
+function drawHeatMap(canvas, values, { min, max, highlight = null, labels = null }) {
   const context = canvas.getContext('2d');
   const rows = values.length;
   const columns = rows ? values[0].length : 0;
@@ -2808,7 +2866,7 @@ function drawHeatMap(canvas, values, { min, max, highlight = null }) {
       const index = (y * columns + x) * 4;
       const value = values[y][x];
       if (value === null || value === undefined || Number.isNaN(value)) {
-        image.data.set([52, 57, 62, 255], index);
+        image.data.set([0, 0, 0, 255], index);
       } else {
         const [r, g, b] = colorMap((value - min) / span);
         image.data.set([r, g, b, 255], index);
@@ -2824,6 +2882,32 @@ function drawHeatMap(canvas, values, { min, max, highlight = null }) {
   context.imageSmoothingEnabled = false;
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.drawImage(buffer, 0, 0, canvas.width, canvas.height);
+
+  if (labels) {
+    const cellWidth = canvas.width / columns;
+    const cellHeight = canvas.height / rows;
+    const fontSize = Math.floor(Math.min(cellHeight * 0.45, cellWidth / 3.2));
+    context.font = `${fontSize}px system-ui, sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < columns; x++) {
+        const label = labels[y]?.[x];
+        if (label === null || label === undefined || Number.isNaN(label)) continue;
+        // Dark text on bright cells, white text on dark cells.
+        const index = (y * columns + x) * 4;
+        const [r, g, b] = image.data.subarray(index, index + 3);
+        context.fillStyle = 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#000000' : '#ffffff';
+        const text = Math.round(label).toString();
+        // Shrink long numbers (e.g. signal values) so they stay inside the cell.
+        const width = context.measureText(text).width;
+        const scale = Math.min(1, (cellWidth * 0.9) / width);
+        context.font = `${Math.floor(fontSize * scale)}px system-ui, sans-serif`;
+        context.fillText(text, (x + 0.5) * cellWidth, (y + 0.5) * cellHeight);
+        context.font = `${fontSize}px system-ui, sans-serif`;
+      }
+    }
+  }
 
   if (highlight) {
     const cellWidth = canvas.width / columns;
@@ -2867,7 +2951,7 @@ function drawHistogram(canvas, series, { title = '', logScale = false, max = nul
   const { width, height } = canvas;
   const padding = { left: 46, right: 12, top: 18, bottom: 34 };
   context.clearRect(0, 0, width, height);
-  context.fillStyle = '#454b52';
+  context.fillStyle = '#000000';
   context.fillRect(0, 0, width, height);
 
   const plotWidth = width - padding.left - padding.right;
@@ -3015,10 +3099,7 @@ function drawPointCloud(canvas, points, {
   const { width, height } = canvas;
   context.clearRect(0, 0, width, height);
 
-  const gradient = context.createLinearGradient(0, 0, 0, height);
-  gradient.addColorStop(0, '#454b52');
-  gradient.addColorStop(1, '#2c3136');
-  context.fillStyle = gradient;
+  context.fillStyle = '#000000';
   context.fillRect(0, 0, width, height);
 
   if (!points.length) {
@@ -3484,7 +3565,7 @@ class HandDetector {
 const LOGGER_VERSION = '1';
 const HOST_VERSION = [1, 1];
 // Keep in sync with the version shown in the page header.
-const WEB_GUI_VERSION = '1.6';
+const WEB_GUI_VERSION = '1.7';
 
 const CONFIG_BASE = CfgReg.PERIOD_MS_LSB;
 
@@ -4545,6 +4626,7 @@ const POINT_CLOUD_MAX_ZOOM = 40;
 
 // Every mode is drawn with the 48x32 aspect ratio so the view size never jumps.
 const PIXEL_MAP_ASPECT = 32 / 48;
+const PIXEL_MAP_LABEL_MAX_COLUMNS = 16;
 
 const $ = (id) => document.getElementById(id);
 
@@ -4631,8 +4713,15 @@ class Application {
     });
 
     $('pixelMap').addEventListener('click', (event) => this.onPixelMapClick(event));
-    $('mapSource').addEventListener('change', () => this.redraw());
+    $('mapSource').addEventListener('change', () => {
+      this.updateShowValuesControl();
+      this.updateMapPeakControl();
+      this.redraw();
+    });
+    $('mapPeak').addEventListener('change', () => this.redraw());
+    $('nrPeaks').addEventListener('change', () => this.updateMapPeakControl());
     $('autoScale').addEventListener('change', () => this.redraw());
+    $('showValues').addEventListener('change', () => this.redraw());
     $('histograms').addEventListener('change', () => this.updateHistogramNotice());
     $('histLogScale').addEventListener('change', () => this.drawHistograms());
     $('histAutoScale').addEventListener('change', () => {
@@ -4640,7 +4729,12 @@ class Application {
       this.drawHistograms();
     });
     $('histScaleMax').addEventListener('input', () => this.drawHistograms());
-    $('preConfig').addEventListener('change', () => this.updateHighAccuracyIterationsVisibility());
+    $('preConfig').addEventListener('change', () => {
+      this.updateHighAccuracyIterationsVisibility();
+      this.updateShowValuesControl();
+    });
+    this.updateShowValuesControl();
+    this.updateMapPeakControl();
 
     const runtimeConfigIds = [
       'preConfig', 'period', 'iterations', 'highAccuracyIterations', 'nrPeaks', 'confidence',
@@ -4791,7 +4885,8 @@ class Application {
     for (const body of section.bodies) body.hidden = !open;
     for (const toggle of section.toggles) {
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      toggle.textContent = open ? 'Hide' : 'Show';
+      toggle.setAttribute('aria-label', open ? 'Hide section' : 'Show section');
+      toggle.title = open ? 'Hide' : 'Show';
     }
     this.updateHistogramNotice();
     if (section === this.viewSections.hand) {
@@ -5275,6 +5370,7 @@ class Application {
     }
     this.updateHistogramNotice();
     this.updateHighAccuracyIterationsVisibility();
+    this.updateMapPeakControl();
   }
 
   async applyPreConfig() {
@@ -5453,12 +5549,13 @@ class Application {
     const { pixels, resultFormat } = this.lastMeasurement;
     const source = $('mapSource').value;
     const hasPeaks = (resultFormat & 0x07) > 0;
+    const peak = this.updateMapPeakControl();
 
     const values = pixels.map((row) => row.map((pixel) => {
       switch (source) {
-        case 'distance': return hasPeaks && pixel.peaks[0]?.distance ? pixel.peaks[0].distance : null;
-        case 'snr': return hasPeaks ? pixel.peaks[0]?.snr ?? null : null;
-        case 'signal': return hasPeaks ? pixel.peaks[0]?.signal ?? null : null;
+        case 'distance': return hasPeaks && pixel.peaks[peak]?.distance ? pixel.peaks[peak].distance : null;
+        case 'snr': return hasPeaks ? pixel.peaks[peak]?.snr ?? null : null;
+        case 'signal': return hasPeaks ? pixel.peaks[peak]?.signal ?? null : null;
         case 'noise': return pixel.noise;
         case 'xtalk': return pixel.xtalk;
         default: return null;
@@ -5483,11 +5580,52 @@ class Application {
     const canvas = $('pixelMap');
     const height = Math.round(canvas.width * PIXEL_MAP_ASPECT);
     if (canvas.height !== height) canvas.height = height;
-    drawHeatMap(canvas, values, { min, max, highlight: this.selectedPixel });
+    const labels = this.updateShowValuesControl() && $('showValues').checked ? values : null;
+    drawHeatMap(canvas, values, { min, max, highlight: this.selectedPixel, labels });
     drawColorBar($('colorBar'), min, max, unit);
     this.updatePointCloud();
     this.drawHistograms();
     this.updateHandDetection();
+  }
+
+  /**
+   * Names the "Show ..." checkbox after the selected map quantity and disables it when
+   * the cells are too small for readable numbers. Returns whether values can be shown.
+   */
+  updateShowValuesControl() {
+    const columns = this.lastMeasurement
+      ? this.lastMeasurement.pixels[0]?.length ?? 0
+      : Number.parseInt($('preConfig').selectedOptions[0]?.textContent ?? '', 10) || 0;
+    const usable = columns > 0 && columns <= PIXEL_MAP_LABEL_MAX_COLUMNS;
+    $('showValues').disabled = !usable;
+    $('showValuesText').textContent = `Show ${$('mapSource').selectedOptions[0].textContent}`;
+    $('showValuesLabel').title = usable
+      ? 'Print the value into each pixel'
+      : `Only available up to ${PIXEL_MAP_LABEL_MAX_COLUMNS}x${PIXEL_MAP_LABEL_MAX_COLUMNS} pixels`;
+    $('showValuesLabel').classList.toggle('is-disabled', !usable);
+    return usable;
+  }
+
+  /**
+   * Offers one entry per reported peak and hides the selector for single-peak results.
+   * Returns the selected peak index.
+   */
+  updateMapPeakControl() {
+    const select = $('mapPeak');
+    const peaks = this.lastMeasurement
+      ? this.lastMeasurement.resultFormat & 0x07
+      : Number($('nrPeaks').value);
+    const count = Math.max(1, peaks);
+    if (select.options.length !== count) {
+      const selected = Math.min(Number(select.value) || 0, count - 1);
+      const names = ['1st', '2nd', '3rd', '4th'];
+      select.replaceChildren(...Array.from({ length: count }, (_, index) =>
+        new Option(`${names[index] ?? `${index + 1}th`} peak`, String(index))));
+      select.value = String(selected);
+    }
+    select.hidden = count < 2;
+    select.disabled = !['distance', 'snr', 'signal'].includes($('mapSource').value);
+    return Number(select.value) || 0;
   }
 
   updateHandDetection() {
@@ -5748,7 +5886,23 @@ class Application {
 // Start the application after the DOM is ready.
 window.addEventListener('DOMContentLoaded', () => {
   new Application();
+  trackPanelColumnHeight();
 });
+
+// Exposes the left column and sticky header heights to CSS so the column only scrolls up when it does not fit.
+function trackPanelColumnHeight() {
+  const column = document.querySelector('.panel-column');
+  const header = document.querySelector('header');
+  if (!column || typeof ResizeObserver === 'undefined') return;
+  const update = () => {
+    column.style.setProperty('--panel-column-height', `${column.offsetHeight}px`);
+    column.style.setProperty('--header-height', `${header ? header.offsetHeight : 0}px`);
+  };
+  const observer = new ResizeObserver(update);
+  observer.observe(column);
+  if (header) observer.observe(header);
+  update();
+}
 })();
 </script>
 </body>

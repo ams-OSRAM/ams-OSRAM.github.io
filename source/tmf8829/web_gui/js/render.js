@@ -33,8 +33,9 @@ export function colorMap(t) {
 /**
  * Draws a rows x columns value matrix as a heat map.
  * `values[y][x]` may contain null for invalid pixels.
+ * `labels` optionally holds a matching matrix of numbers printed into the cells.
  */
-export function drawHeatMap(canvas, values, { min, max, highlight = null }) {
+export function drawHeatMap(canvas, values, { min, max, highlight = null, labels = null }) {
   const context = canvas.getContext('2d');
   const rows = values.length;
   const columns = rows ? values[0].length : 0;
@@ -47,7 +48,7 @@ export function drawHeatMap(canvas, values, { min, max, highlight = null }) {
       const index = (y * columns + x) * 4;
       const value = values[y][x];
       if (value === null || value === undefined || Number.isNaN(value)) {
-        image.data.set([52, 57, 62, 255], index);
+        image.data.set([0, 0, 0, 255], index);
       } else {
         const [r, g, b] = colorMap((value - min) / span);
         image.data.set([r, g, b, 255], index);
@@ -63,6 +64,32 @@ export function drawHeatMap(canvas, values, { min, max, highlight = null }) {
   context.imageSmoothingEnabled = false;
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.drawImage(buffer, 0, 0, canvas.width, canvas.height);
+
+  if (labels) {
+    const cellWidth = canvas.width / columns;
+    const cellHeight = canvas.height / rows;
+    const fontSize = Math.floor(Math.min(cellHeight * 0.45, cellWidth / 3.2));
+    context.font = `${fontSize}px system-ui, sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < columns; x++) {
+        const label = labels[y]?.[x];
+        if (label === null || label === undefined || Number.isNaN(label)) continue;
+        // Dark text on bright cells, white text on dark cells.
+        const index = (y * columns + x) * 4;
+        const [r, g, b] = image.data.subarray(index, index + 3);
+        context.fillStyle = 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#000000' : '#ffffff';
+        const text = Math.round(label).toString();
+        // Shrink long numbers (e.g. signal values) so they stay inside the cell.
+        const width = context.measureText(text).width;
+        const scale = Math.min(1, (cellWidth * 0.9) / width);
+        context.font = `${Math.floor(fontSize * scale)}px system-ui, sans-serif`;
+        context.fillText(text, (x + 0.5) * cellWidth, (y + 0.5) * cellHeight);
+        context.font = `${fontSize}px system-ui, sans-serif`;
+      }
+    }
+  }
 
   if (highlight) {
     const cellWidth = canvas.width / columns;
@@ -106,7 +133,7 @@ export function drawHistogram(canvas, series, { title = '', logScale = false, ma
   const { width, height } = canvas;
   const padding = { left: 46, right: 12, top: 18, bottom: 34 };
   context.clearRect(0, 0, width, height);
-  context.fillStyle = '#454b52';
+  context.fillStyle = '#000000';
   context.fillRect(0, 0, width, height);
 
   const plotWidth = width - padding.left - padding.right;
@@ -254,10 +281,7 @@ export function drawPointCloud(canvas, points, {
   const { width, height } = canvas;
   context.clearRect(0, 0, width, height);
 
-  const gradient = context.createLinearGradient(0, 0, 0, height);
-  gradient.addColorStop(0, '#454b52');
-  gradient.addColorStop(1, '#2c3136');
-  context.fillStyle = gradient;
+  context.fillStyle = '#000000';
   context.fillRect(0, 0, width, height);
 
   if (!points.length) {

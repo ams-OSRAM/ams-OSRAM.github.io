@@ -228,6 +228,12 @@ large histogram frames can be read in one SPI transaction.
 
 ## Changelog
 
+### V1.7
+
+* Improved scrolling behavior and improved visualization of show/high controls
+* Black background for all views and optional per-pixel values in the pixel map (up to 16x16)
+* Updates to allow offline operation without web-access
+
 ### V1.6
 
 * Fixed a logging bug, which logged 48x16 instead of 48x32 frames

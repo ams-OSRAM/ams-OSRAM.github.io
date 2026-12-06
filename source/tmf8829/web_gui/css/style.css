@@ -66,6 +66,13 @@ header h1 .brand-logo {
   vertical-align: middle;
 }
 
+/* Text fallback when the logo image cannot be loaded. */
+header h1 .brand-text {
+  margin-right: 8px;
+  color: var(--accent);
+  font-weight: 800;
+}
+
 header h1 .board-link {
   color: inherit;
   text-decoration: none;
@@ -115,12 +122,43 @@ main {
 
 .banner a { color: #c2410c; }
 
-@media (max-width: 900px) {
-  main { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+
+/*
+ * Single page scrolling:
+ *
+ * Both columns start at the top and initially scroll together
+ * with the document. When the bottom of the left column reaches
+ * 24px above the bottom of the viewport, it remains there while
+ * the longer right column continues scrolling. A left column
+ * that fits below the sticky header stays 24px below the header.
+ *
+ * --panel-column-height and --header-height are kept up to date by app.js.
+ *
+ * There is deliberately no overflow-y or max-height here,
+ * therefore the left column does not get its own scrollbar.
+ */
+.panel-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: min(calc(var(--header-height, 0px) + 24px), calc(100vh - var(--panel-column-height, 0px) - 24px));
+  align-self: start;
 }
 
-.panel-column { display: flex; flex-direction: column; gap: 16px; }
-.view { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  /* Return to ordinary document flow on narrow screens. */
+  .panel-column { position: static; }
+}
+
 
 .panel {
   background: var(--panel);
@@ -302,8 +340,8 @@ code {
 
 .info-line {
   margin: 8px 0 0;
-  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
-  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
   color: #64748b;
 }
 
@@ -360,19 +398,32 @@ code {
 }
 
 .section-toggle {
-  min-width: 76px;
-  padding: 8px 10px;
-  border-radius: 9px;
-  font-size: 14px;
-  letter-spacing: 0;
-  text-transform: none;
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #1f2937;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: #6b7280;
 }
 
 .section-toggle:hover:not(:disabled) {
-  border-color: var(--accent);
+  background: rgba(253, 80, 0, 0.08);
+  color: var(--accent);
+  transform: none;
+  box-shadow: none;
+}
+
+.section-toggle .chevron {
+  transition: transform 0.2s ease;
+}
+
+.section-toggle[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
 }
 
 .view-controls {
@@ -392,6 +443,8 @@ code {
   color: var(--muted);
   font-size: 13px;
 }
+
+.view-controls label.is-disabled { opacity: 0.45; cursor: not-allowed; }
 
 .point-cloud-filter {
   display: grid;
@@ -425,8 +478,8 @@ code {
 .point-cloud-filter span {
   min-width: 74px;
   text-align: right;
-  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
-  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
   color: #64748b;
 }
 
@@ -434,7 +487,7 @@ canvas {
   display: block;
   width: 100%;
   height: auto;
-  background: #454b52;
+  background: #000000;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
 }

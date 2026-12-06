@@ -26,6 +26,7 @@ const POINT_CLOUD_MAX_ZOOM = 40;
 
 // Every mode is drawn with the 48x32 aspect ratio so the view size never jumps.
 const PIXEL_MAP_ASPECT = 32 / 48;
+const PIXEL_MAP_LABEL_MAX_COLUMNS = 16;
 
 const $ = (id) => document.getElementById(id);
 
@@ -112,8 +113,15 @@ class Application {
     });
 
     $('pixelMap').addEventListener('click', (event) => this.onPixelMapClick(event));
-    $('mapSource').addEventListener('change', () => this.redraw());
+    $('mapSource').addEventListener('change', () => {
+      this.updateShowValuesControl();
+      this.updateMapPeakControl();
+      this.redraw();
+    });
+    $('mapPeak').addEventListener('change', () => this.redraw());
+    $('nrPeaks').addEventListener('change', () => this.updateMapPeakControl());
     $('autoScale').addEventListener('change', () => this.redraw());
+    $('showValues').addEventListener('change', () => this.redraw());
     $('histograms').addEventListener('change', () => this.updateHistogramNotice());
     $('histLogScale').addEventListener('change', () => this.drawHistograms());
     $('histAutoScale').addEventListener('change', () => {
@@ -121,7 +129,12 @@ class Application {
       this.drawHistograms();
     });
     $('histScaleMax').addEventListener('input', () => this.drawHistograms());
-    $('preConfig').addEventListener('change', () => this.updateHighAccuracyIterationsVisibility());
+    $('preConfig').addEventListener('change', () => {
+      this.updateHighAccuracyIterationsVisibility();
+      this.updateShowValuesControl();
+    });
+    this.updateShowValuesControl();
+    this.updateMapPeakControl();
 
     const runtimeConfigIds = [
       'preConfig', 'period', 'iterations', 'highAccuracyIterations', 'nrPeaks', 'confidence',
@@ -272,7 +285,8 @@ class Application {
     for (const body of section.bodies) body.hidden = !open;
     for (const toggle of section.toggles) {
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      toggle.textContent = open ? 'Hide' : 'Show';
+      toggle.setAttribute('aria-label', open ? 'Hide section' : 'Show section');
+      toggle.title = open ? 'Hide' : 'Show';
     }
     this.updateHistogramNotice();
     if (section === this.viewSections.hand) {
@@ -756,6 +770,7 @@ class Application {
     }
     this.updateHistogramNotice();
     this.updateHighAccuracyIterationsVisibility();
+    this.updateMapPeakControl();
   }
 
   async applyPreConfig() {
@@ -934,12 +949,13 @@ class Application {
     const { pixels, resultFormat } = this.lastMeasurement;
     const source = $('mapSource').value;
     const hasPeaks = (resultFormat & 0x07) > 0;
+    const peak = this.updateMapPeakControl();
 
     const values = pixels.map((row) => row.map((pixel) => {
       switch (source) {
-        case 'distance': return hasPeaks && pixel.peaks[0]?.distance ? pixel.peaks[0].distance : null;
-        case 'snr': return hasPeaks ? pixel.peaks[0]?.snr ?? null : null;
-        case 'signal': return hasPeaks ? pixel.peaks[0]?.signal ?? null : null;
+        case 'distance': return hasPeaks && pixel.peaks[peak]?.distance ? pixel.peaks[peak].distance : null;
+        case 'snr': return hasPeaks ? pixel.peaks[peak]?.snr ?? null : null;
+        case 'signal': return hasPeaks ? pixel.peaks[peak]?.signal ?? null : null;
         case 'noise': return pixel.noise;
         case 'xtalk': return pixel.xtalk;
         default: return null;
@@ -964,11 +980,52 @@ class Application {
     const canvas = $('pixelMap');
     const height = Math.round(canvas.width * PIXEL_MAP_ASPECT);
     if (canvas.height !== height) canvas.height = height;
-    drawHeatMap(canvas, values, { min, max, highlight: this.selectedPixel });
+    const labels = this.updateShowValuesControl() && $('showValues').checked ? values : null;
+    drawHeatMap(canvas, values, { min, max, highlight: this.selectedPixel, labels });
     drawColorBar($('colorBar'), min, max, unit);
     this.updatePointCloud();
     this.drawHistograms();
     this.updateHandDetection();
+  }
+
+  /**
+   * Names the "Show ..." checkbox after the selected map quantity and disables it when
+   * the cells are too small for readable numbers. Returns whether values can be shown.
+   */
+  updateShowValuesControl() {
+    const columns = this.lastMeasurement
+      ? this.lastMeasurement.pixels[0]?.length ?? 0
+      : Number.parseInt($('preConfig').selectedOptions[0]?.textContent ?? '', 10) || 0;
+    const usable = columns > 0 && columns <= PIXEL_MAP_LABEL_MAX_COLUMNS;
+    $('showValues').disabled = !usable;
+    $('showValuesText').textContent = `Show ${$('mapSource').selectedOptions[0].textContent}`;
+    $('showValuesLabel').title = usable
+      ? 'Print the value into each pixel'
+      : `Only available up to ${PIXEL_MAP_LABEL_MAX_COLUMNS}x${PIXEL_MAP_LABEL_MAX_COLUMNS} pixels`;
+    $('showValuesLabel').classList.toggle('is-disabled', !usable);
+    return usable;
+  }
+
+  /**
+   * Offers one entry per reported peak and hides the selector for single-peak results.
+   * Returns the selected peak index.
+   */
+  updateMapPeakControl() {
+    const select = $('mapPeak');
+    const peaks = this.lastMeasurement
+      ? this.lastMeasurement.resultFormat & 0x07
+      : Number($('nrPeaks').value);
+    const count = Math.max(1, peaks);
+    if (select.options.length !== count) {
+      const selected = Math.min(Number(select.value) || 0, count - 1);
+      const names = ['1st', '2nd', '3rd', '4th'];
+      select.replaceChildren(...Array.from({ length: count }, (_, index) =>
+        new Option(`${names[index] ?? `${index + 1}th`} peak`, String(index))));
+      select.value = String(selected);
+    }
+    select.hidden = count < 2;
+    select.disabled = !['distance', 'snr', 'signal'].includes($('mapSource').value);
+    return Number(select.value) || 0;
   }
 
   updateHandDetection() {
@@ -1229,4 +1286,20 @@ class Application {
 // Start the application after the DOM is ready.
 window.addEventListener('DOMContentLoaded', () => {
   new Application();
+  trackPanelColumnHeight();
 });
+
+// Exposes the left column and sticky header heights to CSS so the column only scrolls up when it does not fit.
+function trackPanelColumnHeight() {
+  const column = document.querySelector('.panel-column');
+  const header = document.querySelector('header');
+  if (!column || typeof ResizeObserver === 'undefined') return;
+  const update = () => {
+    column.style.setProperty('--panel-column-height', `${column.offsetHeight}px`);
+    column.style.setProperty('--header-height', `${header ? header.offsetHeight : 0}px`);
+  };
+  const observer = new ResizeObserver(update);
+  observer.observe(column);
+  if (header) observer.observe(header);
+  update();
+}

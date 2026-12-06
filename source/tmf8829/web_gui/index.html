@@ -21,8 +21,8 @@ window.addEventListener('load', function () {
 </head>
 <body>
 <header>
-  <h1><img class="brand-logo" src="../ams_osram_logo.png" alt="ams OSRAM"> | <a class="board-link" href="https://ams-osram.com/products/boards-kits-accessories/kits/ams-tmf8829-evm-eb-shield-evaluation-kit" target="_blank" rel="noopener noreferrer">TMF8829 Shield Board</a> Web App Viewer</h1>
-  <span>V1.6</span>
+  <h1><img class="brand-logo" src="../ams_osram_logo.png" alt="ams OSRAM" onerror="this.replaceWith(Object.assign(document.createElement('strong'), { className: 'brand-text', textContent: 'ams OSRAM' }))"> | <a class="board-link" href="https://ams-osram.com/products/boards-kits-accessories/kits/ams-tmf8829-evm-eb-shield-evaluation-kit" target="_blank" rel="noopener noreferrer">TMF8829 Shield Board</a> Web App Viewer</h1>
+  <span>V1.7</span>
   <span id="status">Disconnected</span>
 </header>
 
@@ -62,7 +62,7 @@ window.addEventListener('load', function () {
     <section class="panel panel-collapsible" id="panelSetup">
       <div class="view-header">
         <h2>1 &middot; Shield board &amp; firmware</h2>
-        <button id="toggleSetup" class="section-toggle" type="button" aria-controls="setupBody" aria-expanded="true">Hide</button>
+        <button id="toggleSetup" class="section-toggle" type="button" aria-controls="setupBody" aria-expanded="true" aria-label="Hide section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
       <div id="setupBody" class="panel-body">
         <div class="row">
@@ -183,7 +183,7 @@ window.addEventListener('load', function () {
         <h2>3D point cloud</h2>
         <div class="view-header-actions">
           <p id="pointCloudInfo" class="info-line">Drag or one finger to rotate, wheel or pinch to zoom</p>
-          <button id="togglePointCloud" class="section-toggle" type="button" aria-controls="pointCloudBody" aria-expanded="true">Hide</button>
+          <button id="togglePointCloud" class="section-toggle" type="button" aria-controls="pointCloudBody" aria-expanded="true" aria-label="Hide section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
       </div>
       <div id="pointCloudBody" class="panel-body">
@@ -202,7 +202,7 @@ window.addEventListener('load', function () {
         <h2>Hand &amp; pinch detection</h2>
         <div class="view-header-actions">
           <p id="handInfo" class="info-line"></p>
-          <button id="toggleHand" class="section-toggle" type="button" aria-controls="handBody" aria-expanded="false">Show</button>
+          <button id="toggleHand" class="section-toggle" type="button" aria-controls="handBody" aria-expanded="false" aria-label="Show section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
       </div>
       <div id="handBody" class="panel-body" hidden>
@@ -223,7 +223,7 @@ window.addEventListener('load', function () {
     <div class="panel panel-collapsible" id="panelPixelMap">
       <div class="view-header">
         <h2>Pixel map</h2>
-        <button id="togglePixelMap" class="section-toggle" type="button" aria-controls="pixelMapBody" aria-expanded="false">Show</button>
+        <button id="togglePixelMap" class="section-toggle" type="button" aria-controls="pixelMapBody" aria-expanded="false" aria-label="Show section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
       <div id="pixelMapBody" class="panel-body" hidden>
         <div class="view-controls">
@@ -234,6 +234,10 @@ window.addEventListener('load', function () {
             <option value="noise">Noise</option>
             <option value="xtalk">Crosstalk</option>
           </select>
+          <select id="mapPeak" title="Peak shown in the pixel map" hidden>
+            <option value="0">1st peak</option>
+          </select>
+          <label id="showValuesLabel"><input id="showValues" type="checkbox" checked> <span id="showValuesText">Show Distance</span></label>
           <label><input id="autoScale" type="checkbox" checked> Auto scale</label>
           <input id="scaleMin" type="number" value="0" title="Scale minimum">
           <input id="scaleMax" type="number" value="2000" title="Scale maximum">
@@ -248,7 +252,7 @@ window.addEventListener('load', function () {
     <div class="panel panel-collapsible" id="panelHistogram">
       <div class="view-header">
         <h2 id="refHistogramTitle">Histograms</h2>
-        <button id="toggleHistogram" class="section-toggle" type="button" aria-controls="histogramBody" aria-expanded="false">Show</button>
+        <button id="toggleHistogram" class="section-toggle" type="button" aria-controls="histogramBody" aria-expanded="false" aria-label="Show section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
       <div id="histogramBody" class="panel-body" hidden>
         <p id="histogramDisabledNotice" class="info-line notice-warning" hidden>
@@ -269,7 +273,7 @@ window.addEventListener('load', function () {
         <h2>Log</h2>
         <div class="view-header-actions">
           <button id="clearLog">Clear</button>
-          <button id="toggleLog" class="section-toggle" type="button" aria-controls="logBody" aria-expanded="true">Hide</button>
+          <button id="toggleLog" class="section-toggle" type="button" aria-controls="logBody" aria-expanded="true" aria-label="Hide section"><svg class="chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
       </div>
       <div id="logBody" class="panel-body">
